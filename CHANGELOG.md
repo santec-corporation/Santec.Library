@@ -10,6 +10,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Nothing yet.
+
+## [1.9.0.0] - 2026-12-02
+
+### Added
+
+- PSP measurement: `PSPReferenceScan` and `PSPMeasurementScan` characterize the
+  principal states of polarization over the sweep, calibrate the wave plate angles and
+  return the insertion loss at both states, the PDL and the polarization extinction
+  ratio. `SetPSPCalibration`, `SetPSPGridRefinement` and `SetPSPFastRefinement` control
+  the calibration; `SetPSPReferenceChannel` and `SetPSPIntervalWidth` configure the
+  scan.
+- `python/`: `psp_measurement.py` and `psp_sts.py` run the PSP flow, and
+  `examples/README.md` indexes the examples.
 - `tests/check_changelog.py`: fails when `lib/<platform>/versions.json` names a
   version with no `## [<version>] - <date>` section, when a heading is missing its
   date, repeated or out of order, or when a section carries no text. `verify.yml` runs
@@ -21,6 +35,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- `ILReferenceScan`, `ILMeasurementScan`, `PDLReferenceScan` and `PDLMeasurementScan`
+  run a measurement without inferring it from the connection, and `ReferenceScan` and
+  `MeasurementScan` keep their behaviour. PSP is available from the new entry points
+  only.
 - The VB examples decode the library's UTF-8 strings through `Native.FromUtf8`, which
   calls `Marshal.PtrToStringUTF8` on modern .NET and copies the bytes under
   `#If NETFRAMEWORK Or NETSTANDARD`. `PtrToStringUTF8` arrived in .NET Core 3.0, so a

@@ -180,11 +180,23 @@ class Library:
         "SetSweepParameters": ([c_double, c_double, c_double, c_double, c_double, c_int, c_int], None),
         "SetReferenceOffset": ([c_double], None),
         "SetMPMChannel": ([c_int, c_int, c_ubyte], None),
+        "SetPSPReferenceChannel": ([c_int, c_int], None),
+        "SetPSPIntervalWidth": ([c_double], None),
+        "SetPSPCalibration": ([c_int], None),
+        "SetPSPGridRefinement": ([c_int, c_int, c_double, c_int], None),
+        "SetPSPFastRefinement": ([c_int, c_double], None),
         "SetOPMModule": ([c_int, c_ubyte], None),
         "SetAgilentLMSChannel": ([c_int, c_int, c_ubyte], None),
         "ValidateParameters": ([], c_void_p),
         "ReferenceScan": ([POINTER(POINTER(c_ubyte)), POINTER(c_int)], c_bool),
         "MeasurementScan": ([POINTER(POINTER(c_ubyte)), POINTER(c_int)], c_bool),
+        "ILReferenceScan": ([POINTER(POINTER(c_ubyte)), POINTER(c_int)], c_bool),
+        "ILMeasurementScan": ([POINTER(POINTER(c_ubyte)), POINTER(c_int)], c_bool),
+        "PDLReferenceScan": ([POINTER(POINTER(c_ubyte)), POINTER(c_int)], c_bool),
+        "PDLMeasurementScan": ([POINTER(POINTER(c_ubyte)), POINTER(c_int)], c_bool),
+        "PSPReferenceScan": ([POINTER(POINTER(c_ubyte)), POINTER(c_int)], c_bool),
+        "PSPMeasurementScan": ([POINTER(POINTER(c_ubyte)), POINTER(c_int)], c_bool),
+        "ValidatePSPParameters": ([], c_void_p),
         "ExportReferenceDataTo": ([c_char_p, c_char_p], None),
         "ExportMeasurementDataTo": ([c_char_p, c_char_p], None),
         "DiscoverOPMDevices": ([], c_void_p),
@@ -435,6 +447,40 @@ class Library:
         """Select an MPM channel. ``dynamic_range`` 0 means auto-ranging."""
         self._dll.SetMPMChannel(module, channel, dynamic_range)
 
+    def set_psp_reference_channel(self, module: int, channel: int) -> None:
+        """Select the MPM-220 channel that carries the PSP reference power.
+
+        It has to differ from the DUT channel :meth:`set_mpm_channel` selects;
+        otherwise the reference power is read at the DUT port.
+        """
+        self._dll.SetPSPReferenceChannel(module, channel)
+
+    def set_psp_interval_width(self, width_nm: float = 10.0) -> None:
+        """Set the wavelength interval a PSP characterization measures at each centre."""
+        self._dll.SetPSPIntervalWidth(width_nm)
+
+    def set_psp_calibration(self, enabled: bool = True) -> None:
+        """Run the wave plate calibration between the characterization and the sweep.
+
+        Disabled, the sweep sets the angles the characterization computes.
+        """
+        self._dll.SetPSPCalibration(1 if enabled else 0)
+
+    def set_psp_grid_refinement(
+        self, enabled: bool = True, size: int = 3, step: float = 5.0, single: bool = True
+    ) -> None:
+        """Set the grid refinement.
+
+        ``size`` is the number of angles per wave plate axis (1, 3, 5, 7, 9 or 11)
+        and ``step`` is in degrees (0.1 to 10). With ``single`` the calibration
+        measures one polarization per interval and derives the orthogonal one.
+        """
+        self._dll.SetPSPGridRefinement(1 if enabled else 0, size, step, 1 if single else 0)
+
+    def set_psp_fast_refinement(self, enabled: bool = False, step: float = 10.0) -> None:
+        """Set the fast refinement; the search halves ``step`` until it reaches 2 degrees."""
+        self._dll.SetPSPFastRefinement(1 if enabled else 0, step)
+
     def set_opm_module(self, module: int, dynamic_range: int = 0) -> None:
         """Select an OPM module. ``dynamic_range`` 0 means auto-ranging."""
         self._dll.SetOPMModule(module, dynamic_range)
@@ -443,19 +489,32 @@ class Library:
         """Select an Agilent/Keysight LMS channel. ``dynamic_range`` 0 means auto-ranging."""
         self._dll.SetAgilentLMSChannel(module, channel, dynamic_range)
 
-    def validate_parameters(self) -> str | None:
-        """Check the configured sweep against the connected instruments.
-
-        Returns the library's message when the combination is impossible, or
-        ``None`` when it is fine.
-        """
-        pointer = self._dll.ValidateParameters()
+    def _validate(self, entry_point: str) -> str | None:
+        """Run a validation entry point and return its message, or ``None``."""
+        pointer = getattr(self._dll, entry_point)()
         if not pointer:
             return None
         try:
             return cast(pointer, c_char_p).value.decode("utf-8", errors="replace")
         finally:
             self._dll.FreeString(pointer)
+
+    def validate_parameters(self) -> str | None:
+        """Check the configured sweep against the connected instruments.
+
+        Returns the library's message when the combination is impossible, or
+        ``None`` when it is fine.
+        """
+        return self._validate("ValidateParameters")
+
+    def validate_psp_parameters(self) -> str | None:
+        """Check the devices and settings a PSP scan needs.
+
+        Returns the library's message when the scan cannot run, or ``None`` when
+        it can. It reports a meter that is not an MPM-220, a controller that is
+        not a PCU-200, and a missing or colliding reference channel.
+        """
+        return self._validate("ValidatePSPParameters")
 
     # scanning
     def _scan(self, entry_point: str, attempts: int = 3, retry_delay: float = 1.0) -> bytes:
@@ -499,6 +558,30 @@ class Library:
     def measurement_scan(self, attempts: int = 3) -> bytes:
         """Run the measurement sweep and return the payload bytes."""
         return self._scan("MeasurementScan", attempts)
+
+    def il_reference_scan(self, attempts: int = 3) -> bytes:
+        """Run an insertion loss reference sweep and return the payload bytes."""
+        return self._scan("ILReferenceScan", attempts)
+
+    def il_measurement_scan(self, attempts: int = 3) -> bytes:
+        """Run an insertion loss measurement sweep and return the payload bytes."""
+        return self._scan("ILMeasurementScan", attempts)
+
+    def pdl_reference_scan(self, attempts: int = 3) -> bytes:
+        """Run a polarization dependent loss reference sweep and return the payload bytes."""
+        return self._scan("PDLReferenceScan", attempts)
+
+    def pdl_measurement_scan(self, attempts: int = 3) -> bytes:
+        """Run a polarization dependent loss measurement sweep and return the payload bytes."""
+        return self._scan("PDLMeasurementScan", attempts)
+
+    def psp_reference_scan(self, attempts: int = 3) -> bytes:
+        """Run the PSP reference pass and return its UTF-8 CSV payload."""
+        return self._scan("PSPReferenceScan", attempts)
+
+    def psp_measurement_scan(self, attempts: int = 3) -> bytes:
+        """Run the PSP measurement pass and return its UTF-8 CSV payload."""
+        return self._scan("PSPMeasurementScan", attempts)
 
     def export_reference_data(self, directory: str, base_name: str = "ILReference") -> None:
         """Write the last reference sweep to ``<directory>\\<base_name>_<channel>.csv``.

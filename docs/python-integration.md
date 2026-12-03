@@ -59,6 +59,46 @@ sweep settings, MPM channels and ranges, the two scans, and the CSV export.
 `python/examples/quickstart.py` is the whole flow in one file, including the
 prompts between the reference and the measurement.
 
+## Principal states of polarization
+
+A PSP scan needs a TSL, a PCU-200 and an MPM-220. The MPM-220 reads the reference and
+the device under test on two channels, so name both, along with the interval whose
+centre each characterization measures at:
+
+```python
+from santec_library.results import parse_psp
+
+with Library() as library:
+    library.set_connections(tsl, mpm, pcu)                 # no DAQ on this path
+    library.reset_parameters()
+    library.set_sweep_parameters(1520, 1580, 0.1, 0.0, 10.0, 1, 0)
+    library.set_mpm_channel(0, 1)                          # DUT channel
+    library.set_psp_reference_channel(0, 2)                # reference channel
+    library.set_psp_interval_width(10.0)
+    library.set_psp_calibration(True)
+    library.set_psp_grid_refinement(True, 3, 5.0, True)    # 3 by 3 at 5 degrees, single
+
+    problem = library.validate_psp_parameters()
+    if problem:
+        raise SystemExit(problem)
+
+    reference = parse_psp(library.psp_reference_scan())
+    calculation = parse_psp(library.psp_measurement_scan())
+```
+
+`set_psp_calibration(False)` skips the wave plate refinement and leaves the angles the
+characterization computed. When it runs, the grid measures `1 + 2 * size` angles per
+wave plate axis for each calibrated polarization and interval, so an 11 by 11 grid costs
+529 measurements.
+
+`parse_psp()` returns interval objects. A reference payload carries `power_a`,
+`power_monitor_a`, `power_b` and `power_monitor_b`; a calculation carries
+`insertion_loss_a`, `insertion_loss_b`, `pdl` and `polarization_extinction_ratio`, one
+value per entry in `wavelengths`.
+
+`python/examples/psp_measurement.py` is the flow above with prompts and per-interval
+output. `python/psp_sts.py` writes the reference and calculation payloads as CSV.
+
 ## Using ctypes directly
 
 The rest of this document is that same integration at the `ctypes` level. Read it

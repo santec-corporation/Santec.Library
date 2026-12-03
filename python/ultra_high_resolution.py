@@ -62,7 +62,8 @@ def connect_instruments(library: Library) -> None:
     if missing:
         raise RuntimeError(f"not found: {', '.join(missing)}")
 
-    if not library.set_connections(tsl, mpm, daq):
+    # The DAQ is the SPU argument; this sample has no polarization controller.
+    if not library.set_connections(tsl, mpm, None, daq):
         raise RuntimeError("the library refused the connections; the log names the instrument")
 
     print("\nConnected to the TSL, MPM and DAQ.")
