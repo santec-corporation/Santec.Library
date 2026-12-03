@@ -295,6 +295,74 @@ void SetReferenceOffset(double offset);
 void SetMPMChannel(int32_t moduleNumber, int32_t channelNumber, uint8_t range);
 
 /**
+ * Selects the MPM-220 channel that carries the reference power for PSP scans.
+ *
+ * A PSP scan reads the reference and the device under test on separate MPM-220
+ * channels. The channel named here has to differ from the one SetMPMChannel()
+ * selects, because the reference power read at the DUT port leaves the
+ * insertion loss near zero. ValidatePSPParameters() reports a missing or
+ * colliding selection.
+ *
+ * @param moduleNumber   Zero-based module index.
+ * @param channelNumber  Zero-based channel index.
+ */
+void SetPSPReferenceChannel(int32_t moduleNumber, int32_t channelNumber);
+
+/**
+ * Sets the wavelength interval whose centre a PSP characterization measures at.
+ *
+ * The PSP reference pass finds the principal states of polarization once per
+ * interval, so a narrower interval follows the device across the sweep more
+ * closely and costs measurement time. ResetParameters() restores the 10 nm
+ * default. ValidatePSPParameters() reports a non-positive width, or one wider
+ * than the sweep.
+ *
+ * @param width  Interval width (nm).
+ */
+void SetPSPIntervalWidth(double width);
+
+/**
+ * Enables or disables the PSP calibration step.
+ *
+ * With calibration enabled, each pass refines the wave plate angles the
+ * characterization computed before the sweep runs, using the settings from
+ * SetPSPGridRefinement() and SetPSPFastRefinement(). Disabled, the sweep sets the
+ * characterization angles unchanged, which is the default after ResetParameters().
+ *
+ * @param enabled  Zero skips the calibration; any other value runs it.
+ */
+void SetPSPCalibration(int32_t enabled);
+
+/**
+ * Sets the grid refinement a PSP calibration runs.
+ *
+ * The grid measures every combination of the 1 + 2 * size angles on each wave plate
+ * axis. A 3 by 3 grid costs 9 measurements per calibrated polarization and interval,
+ * and an 11 by 11 grid costs 529. A single calibration measures one polarization and
+ * derives the orthogonal one; calibrating both doubles the measurements.
+ * ResetParameters() restores the 3 by 3 grid at 5 degrees and single calibration.
+ *
+ * @param enabled  Zero disables the grid refinement.
+ * @param size     Angles per wave plate axis: 1, 3, 5, 7, 9 or 11.
+ * @param step     Angle step (degrees), 0.1 to 10.
+ * @param single   Non-zero calibrates one polarization and derives the orthogonal one;
+ *                 zero calibrates both.
+ */
+void SetPSPGridRefinement(int32_t enabled, int32_t size, double step, int32_t single);
+
+/**
+ * Sets the fast refinement a PSP calibration runs.
+ *
+ * The search halves the step from `step` until it reaches 2 degrees. It costs a few
+ * measurements per calibrated polarization and interval and can follow the grid
+ * refinement.
+ *
+ * @param enabled  Zero disables the fast refinement.
+ * @param step     Starting step (degrees), greater than 2.
+ */
+void SetPSPFastRefinement(int32_t enabled, double step);
+
+/**
  * Sets the range profile for an OPM module.
  *
  * @param moduleNumber  Module identifier.
@@ -334,6 +402,105 @@ bool ReferenceScan(uint8_t** dataPtr, int32_t* dataLength);
 bool MeasurementScan(uint8_t** dataPtr, int32_t* dataLength);
 
 /**
+ * Runs an insertion loss reference scan.
+ *
+ * Runs the insertion loss path even when a polarization controller is connected.
+ * ReferenceScan() keeps its behaviour of selecting PDL when a controller is
+ * present.
+ *
+ * The library allocates the returned buffer. Free it with FreeArrayData().
+ *
+ * @param dataPtr     Receives the data buffer.
+ * @param dataLength  Receives the buffer size in bytes.
+ * @return            true on success.
+ */
+bool ILReferenceScan(uint8_t** dataPtr, int32_t* dataLength);
+
+/**
+ * Runs a polarization dependent loss reference scan.
+ *
+ * A PDL scan needs a polarization controller in the connection; without one the
+ * call returns false.
+ *
+ * The library allocates the returned buffer. Free it with FreeArrayData().
+ *
+ * @param dataPtr     Receives the data buffer.
+ * @param dataLength  Receives the buffer size in bytes.
+ * @return            true on success.
+ */
+bool PDLReferenceScan(uint8_t** dataPtr, int32_t* dataLength);
+
+/**
+ * Runs an insertion loss measurement scan.
+ *
+ * Runs the insertion loss path even when a polarization controller is connected.
+ * MeasurementScan() keeps its behaviour of selecting PDL when a controller is
+ * present.
+ *
+ * The library allocates the returned buffer. Free it with FreeArrayData().
+ *
+ * @param dataPtr     Receives the data buffer.
+ * @param dataLength  Receives the buffer size in bytes.
+ * @return            true on success.
+ */
+bool ILMeasurementScan(uint8_t** dataPtr, int32_t* dataLength);
+
+/**
+ * Runs a polarization dependent loss measurement scan.
+ *
+ * A PDL scan needs a polarization controller in the connection; without one the
+ * call returns false.
+ *
+ * The library allocates the returned buffer. Free it with FreeArrayData().
+ *
+ * @param dataPtr     Receives the data buffer.
+ * @param dataLength  Receives the buffer size in bytes.
+ * @return            true on success.
+ */
+bool PDLMeasurementScan(uint8_t** dataPtr, int32_t* dataLength);
+
+/**
+ * Runs the PSP reference pass: characterization, calibration and reference sweep.
+ *
+ * PSP needs an MPM-220 and a PCU-200. Configure the sweep with
+ * SetSweepParameters(), the DUT channel with SetMPMChannel(), the MPM-220
+ * reference channel with SetPSPReferenceChannel() and the characterization
+ * interval with SetPSPIntervalWidth() first. ValidatePSPParameters() reports a
+ * configuration that cannot run. The pass runs the characterization, the
+ * calibration and the reference sweep in that order; the calibration is skipped
+ * unless SetPSPCalibration() enables it.
+ *
+ * The payload is a SweepResultSet holding one PSPReferenceSweepResult: one entry
+ * per interval with the reference power and monitor vectors for both principal
+ * states. The library allocates the returned buffer; free it with
+ * FreeArrayData().
+ *
+ * @param dataPtr     Receives the data buffer.
+ * @param dataLength  Receives the buffer size in bytes.
+ * @return            true on success.
+ */
+bool PSPReferenceScan(uint8_t** dataPtr, int32_t* dataLength);
+
+/**
+ * Runs the PSP measurement pass: characterization, calibration, measurement
+ * sweep and calculation.
+ *
+ * Uses the same devices and settings as the preceding PSPReferenceScan(), which
+ * has to complete first. A sweep or channel setting changed in between is
+ * refused rather than measured against the wrong reference. The measurement
+ * characterization, the calibration and the measurement sweep run in that
+ * order, with the calibration settings of the reference pass. The payload is a
+ * SweepResultSet holding one PSPCalculationResult: the insertion loss at both
+ * principal states, the PDL and the polarization extinction ratio, per interval.
+ * The library allocates the returned buffer; free it with FreeArrayData().
+ *
+ * @param dataPtr     Receives the data buffer.
+ * @param dataLength  Receives the buffer size in bytes.
+ * @return            true on success.
+ */
+bool PSPMeasurementScan(uint8_t** dataPtr, int32_t* dataLength);
+
+/**
  * Validates device parameters.
  *
  * Uses the first TSL in the connection together with the first MPM, OPM-200 or
@@ -344,6 +511,18 @@ bool MeasurementScan(uint8_t** dataPtr, int32_t* dataLength);
  *          Free non-NULL results with FreeString().
  */
 char* ValidateParameters(void);
+
+/**
+ * Checks the devices and settings a PSP scan needs.
+ *
+ * Reports the first problem: a missing TSL, a controller other than the PCU-200,
+ * a meter other than the MPM-220, a missing or colliding reference channel, an
+ * unset sweep, or an interval that does not fit the sweep.
+ *
+ * @return  Error message string (UTF-8), or NULL when validation passes.
+ *          Free non-NULL results with FreeString().
+ */
+char* ValidatePSPParameters(void);
 
 /**
  * Imports reference data from a file.
@@ -1832,7 +2011,8 @@ void FreeArrayData(void* data);
  * Frees a string returned by the library.
  *
  * Covers DiscoverOPMDevices, SetOPMNetworkConfig, QueryOPMTempConfig,
- * ApplyOPMNetworkConfig, ValidateParameters and GetLibraryVersion.
+ * ApplyOPMNetworkConfig, ValidateParameters, ValidatePSPParameters and
+ * GetLibraryVersion.
  *
  * @param str  Pointer to free. NULL is safe.
  */

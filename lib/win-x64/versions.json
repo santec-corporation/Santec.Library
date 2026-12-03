@@ -1,14 +1,14 @@
 {
-  "version": "1.8.0.10",
+  "version": "1.9.0.0",
   "abi": 2,
   "platform": "win-x64",
   "supportedOs": "Windows 8 or later (x64)",
-  "builtFrom": "ecf82550b1341a16028e73a003ada7e887a78c90",
-  "pythonPackage": "1.8.0.10",
+  "builtFrom": "7a0ba165f95bcd6c81985c1c3be5e958e7854c2e",
+  "pythonPackage": "1.9.0.0",
   "files": {
-    "lib/win-x64/Santec.Library.dll": "cd31a4dc54e7f5c536a67bec8b8ce787259dd466f200795bd5fa168cc9a5ca9c",
-    "lib/win-x64/Santec.Library.lib": "a36a8a0ad69f6434a726f3af1a20ad59fbbff04246b466a7295cf430205d81dd",
-    "include/SantecLibrary.h": "afca6c0fde68b2a15fec196a3bdf221104b25c0cae7805c51f5bfaa1ff310ab7",
-    "include/SantecLibrary.hpp": "0b20b7abd03728319b09a14ac2242e06be820a35e9f1978e6ab719810d8e7c2d"
+    "lib/win-x64/Santec.Library.dll": "5ce20b835466555a0119c527b7abe00883ca886f3060c72d0c8cfd014904d793",
+    "lib/win-x64/Santec.Library.lib": "d272b7953fcb7e40196e1cde2e0476caddf310369d9d5c9b3a723f26be8c182c",
+    "include/SantecLibrary.h": "49eba57b6c540d610cb29ec1c1241ed2e644f2cd8ef18633e2c23edc7180a357",
+    "include/SantecLibrary.hpp": "3f9bae528b76c75c7a0c441d1e18e880a33ba7ab5f6f0ac413af2e1812b7a262"
   }
 }

@@ -8,3 +8,5 @@ class SweepResult(object):
     ILReferenceResult = 2
     PDLResult = 3
     PDLReferenceResult = 4
+    PSPReferenceSweepResult = 5
+    PSPCalculationResult = 6

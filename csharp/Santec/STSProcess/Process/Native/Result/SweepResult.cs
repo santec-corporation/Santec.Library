@@ -12,6 +12,8 @@ public enum SweepResult : byte
   ILReferenceResult = 2,
   PDLResult = 3,
   PDLReferenceResult = 4,
+  PSPReferenceSweepResult = 5,
+  PSPCalculationResult = 6,
 };
 
 
@@ -34,6 +36,12 @@ static public class SweepResultVerify
         break;
       case SweepResult.PDLReferenceResult:
         result = Santec.STSProcess.Process.Native.Result.PDLReferenceResultVerify.Verify(verifier, tablePos);
+        break;
+      case SweepResult.PSPReferenceSweepResult:
+        result = Santec.STSProcess.Process.Native.Result.PSPReferenceSweepResultVerify.Verify(verifier, tablePos);
+        break;
+      case SweepResult.PSPCalculationResult:
+        result = Santec.STSProcess.Process.Native.Result.PSPCalculationResultVerify.Verify(verifier, tablePos);
         break;
       default: result = true;
         break;

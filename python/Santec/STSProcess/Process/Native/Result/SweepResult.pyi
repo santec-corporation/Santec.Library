@@ -14,4 +14,6 @@ class SweepResult(object):
   ILReferenceResult = cast(int, ...)
   PDLResult = cast(int, ...)
   PDLReferenceResult = cast(int, ...)
+  PSPReferenceSweepResult = cast(int, ...)
+  PSPCalculationResult = cast(int, ...)
 

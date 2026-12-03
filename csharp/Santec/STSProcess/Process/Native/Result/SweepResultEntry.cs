@@ -26,6 +26,8 @@ public struct SweepResultEntry : IFlatbufferObject
   public Santec.STSProcess.Process.Native.Result.ILReferenceResult ResultsAsILReferenceResult() { return Results<Santec.STSProcess.Process.Native.Result.ILReferenceResult>().Value; }
   public Santec.STSProcess.Process.Native.Result.PDLResult ResultsAsPDLResult() { return Results<Santec.STSProcess.Process.Native.Result.PDLResult>().Value; }
   public Santec.STSProcess.Process.Native.Result.PDLReferenceResult ResultsAsPDLReferenceResult() { return Results<Santec.STSProcess.Process.Native.Result.PDLReferenceResult>().Value; }
+  public Santec.STSProcess.Process.Native.Result.PSPReferenceSweepResult ResultsAsPSPReferenceSweepResult() { return Results<Santec.STSProcess.Process.Native.Result.PSPReferenceSweepResult>().Value; }
+  public Santec.STSProcess.Process.Native.Result.PSPCalculationResult ResultsAsPSPCalculationResult() { return Results<Santec.STSProcess.Process.Native.Result.PSPCalculationResult>().Value; }
 
   public static Offset<Santec.STSProcess.Process.Native.Result.SweepResultEntry> CreateSweepResultEntry(FlatBufferBuilder builder,
       Offset<Santec.STSProcess.Process.Native.Result.SweepKey> keyOffset = default(Offset<Santec.STSProcess.Process.Native.Result.SweepKey>),
