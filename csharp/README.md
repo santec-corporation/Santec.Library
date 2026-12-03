@@ -4,10 +4,10 @@ Reads the payloads `Santec.Library.dll` returns: reference and measurement scans
 come back as FlatBuffers byte arrays, and these classes are the generated accessors
 for them. C# and VB.NET callers use the same assembly.
 
-`tools/generate_csharp_bindings.py` generates the classes from the schemas in the
-private `Santec.FlatBuffers.Shared` submodule and vendors them here, so this folder
-builds and ships without the submodule. They target **.NET Standard 2.0**, which is
-what .NET Framework 4.6.1 and later, VB.NET and every modern .NET can all consume.
+The internal repository generates the classes from the schemas in its private
+`Santec.FlatBuffers.Shared` submodule and vendors them here, so this folder builds and
+ships without the submodule. They target **.NET Standard 2.0**, which is what .NET
+Framework 4.6.1 and later, VB.NET and every modern .NET can all consume.
 
 ## Use
 
@@ -43,8 +43,9 @@ for (var i = 0; i < set.ResultsLength; i++)
 
 `bytes` is the copy you made after the call returned; parsing the pointer after
 `FreeArrayData` reads freed memory. The declarations that produce `bytes` are in
-`docs/dotnet-integration.md` in the public repository, and `docs/abi-reference.md`
-lists every entry point and which call frees what.
+[`docs/dotnet-integration.md`](../docs/dotnet-integration.md), and
+[`docs/abi-reference.md`](../docs/abi-reference.md) lists every entry point and which call
+frees what.
 
 The tag check in that loop is load-bearing. `ResultsAsILResult()` and the generated
 `Results<T>()` do not compare `ResultsType`: `Results<T>()` reinterprets whatever
@@ -72,7 +73,8 @@ dBm vector as mW.
 ## Regenerate
 
 `Santec/` is wholly generated. Do not edit it: a run deletes whatever the current
-schemas do not produce, so a hand edit would be lost on the next bump.
+schemas do not produce, so a hand edit would be lost on the next bump. The internal
+repository runs the generator:
 
 ```powershell
 python tools/generate_csharp_bindings.py           # rewrite csharp/Santec

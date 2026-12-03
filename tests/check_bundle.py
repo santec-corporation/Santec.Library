@@ -15,7 +15,9 @@ this reads a bundle directory and compares:
   * that the Python package in the bundle is the version the manifest announces,
     and that ``python/pyproject.toml`` takes its version from the package rather
     than declaring one of its own;
-  * that the binary licence travels with the files.
+  * that the binary licence and the third-party notices it makes part of its terms
+    travel with the files, and that every link in the notices names a file the
+    bundle carries.
 
 A bundle carries one platform, because each is built on its own runner. The
 ``--platform`` option says which one to check; without it the platform is read from
@@ -27,16 +29,21 @@ time someone verified a release from a different checkout.
 
 ``--write-manifest`` writes the manifest the check reads, so the format and the
 hashing rules live here rather than being repeated in the release pipeline.
+``--write-notices`` copies ``THIRD-PARTY-NOTICES.md`` into a bundle for the same
+reason. The repository carries both platforms and its README, a bundle one platform
+and a README.txt, so a link into another platform's folder is pointed at this one's,
+and a link to a file the bundle does not carry at that file in the public repository.
 
-It runs in three places: the release pipeline, against the staged bundle before it
-is published; the public repository's own CI, against the committed files; and the
-public mirror, which takes a subset of the same files.
+It runs in the release pipeline, against each staged bundle and then against the whole
+tree the release exports, and in the public repository's own CI, against the committed
+files.
 
 Usage
-    python tools/check_bundle.py --root Santec.Library-1.8.0-win-x64
-    python tools/check_bundle.py --root Santec.Library-1.8.0-linux-x64 --platform linux-x64
-    python tools/check_bundle.py --write-manifest --root <bundle> --version 1.8.0 --built-from <sha>
-    python tools/check_bundle.py                       # the repository itself
+    python tests/check_bundle.py --root Santec.Library-1.8.0-win-x64
+    python tests/check_bundle.py --root Santec.Library-1.8.0-linux-x64 --platform linux-x64
+    python tests/check_bundle.py --write-manifest --root <bundle> --version 1.8.0 --built-from <sha>
+    python tests/check_bundle.py --write-notices --root <bundle> --platform linux-x64
+    python tests/check_bundle.py                       # the repository itself
 
 Exit code 0 when the bundle is consistent, 1 otherwise.
 """
@@ -55,6 +62,16 @@ from common import FAILURES, VERSION_PATTERN, digest, report, version_tuple
 PACKAGE_VERSION = re.compile(r'^PACKAGE_VERSION\s*=\s*"([^"]+)"', re.MULTILINE)
 PYPROJECT_DYNAMIC = re.compile(r'^\s*dynamic\s*=\s*\[\s*"version"\s*\]', re.MULTILINE)
 PYPROJECT_VERSION = re.compile(r'^version\s*=\s*"([^"]+)"', re.MULTILINE)
+
+#: The notices the binary licence makes part of its terms. A bundle carries them at its
+#: root, where the repository keeps them.
+NOTICES = "THIRD-PARTY-NOTICES.md"
+
+#: Where a link goes that a bundle cannot follow: the same file in the public repository.
+PUBLIC_FILES = "https://github.com/santec-corporation/Santec.Library/blob/main/"
+
+#: The target of an inline Markdown link, which is the only kind the notices use.
+LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 #: The ABI number moves when an entry point's signature or behaviour changes: 2
 #: because SetConnections() takes the polarization controller, which is a different
@@ -89,7 +106,7 @@ def required_files(platform: str) -> list[str]:
     import_library = PLATFORMS[platform]["importLibrary"]
     if import_library:
         files.append(f"lib/{platform}/{import_library}")
-    files.extend([f"lib/{platform}/versions.json", f"lib/{platform}/LICENSE.txt"])
+    files.extend([f"lib/{platform}/versions.json", f"lib/{platform}/LICENSE.txt", NOTICES])
     return files
 
 
@@ -126,6 +143,22 @@ def check_layout(root: Path, platform: str) -> bool:
     missing = [name for name in required if not (root / name).is_file()]
     report(f"{platform} bundle layout", not missing, f"missing: {missing}" if missing else f"{len(required)} files")
     return not missing
+
+
+def link_path(target: str) -> str | None:
+    """The file a link names, relative to the bundle root; None for a URL or an anchor."""
+    if target.startswith("#") or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", target):
+        return None
+    return target.split("#", 1)[0]
+
+
+def check_notices(root: Path) -> None:
+    """Every relative link in the notices names a file the bundle carries."""
+    text = (root / NOTICES).read_text(encoding="utf-8")
+    broken = [target for target in LINK.findall(text)
+              if (path := link_path(target)) is not None and not (root / path).exists()]
+    report(f"{NOTICES} links only to files in the bundle", not broken,
+           f"unresolved: {summarise(broken)}" if broken else "")
 
 
 def check_binary(binary: Path, header: Path) -> None:
@@ -264,14 +297,46 @@ def write_manifest(root: Path, version: str, built_from: str, platform: str) -> 
     return 0
 
 
+def write_notices(root: Path, platform: str) -> int:
+    """Copy the notices into a bundle, with every link one the bundle can follow.
+
+    Run it after the platform's files are in place: a link is only redirected when the
+    bundle does not carry the file it names.
+    """
+    source = Path(__file__).resolve().parent.parent / NOTICES
+    if not source.is_file():
+        print(f"cannot add the notices: {source} is missing")
+        return 1
+
+    def follow(match: re.Match[str]) -> str:
+        target = match.group(1)
+        path = link_path(target)
+        if path is None or (root / path).exists():
+            return match.group(0)
+        anchor = target[len(path):]
+        here = re.sub(r"^lib/[^/]+/", f"lib/{platform}/", path)
+        if here != path and (root / here).exists():
+            return f"]({here}{anchor})"
+        return f"]({PUBLIC_FILES}{path}{anchor})"
+
+    text, count = LINK.subn(follow, source.read_text(encoding="utf-8"))
+    target = root / NOTICES
+    target.write_text(text, encoding="utf-8", newline="\n")
+    print(f"wrote {target} for {platform}: {count} links")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent,
                         help="bundle directory to check (default: this repository)")
     parser.add_argument("--platform", choices=sorted(PLATFORMS),
                         help="platform the bundle was built for (default: the one lib/ carries)")
-    parser.add_argument("--write-manifest", action="store_true",
-                        help="write lib/<platform>/versions.json for the bundle in --root")
+    writers = parser.add_mutually_exclusive_group()
+    writers.add_argument("--write-manifest", action="store_true",
+                         help="write lib/<platform>/versions.json for the bundle in --root")
+    writers.add_argument("--write-notices", action="store_true",
+                         help=f"copy {NOTICES} into the bundle in --root, with links it can follow")
     parser.add_argument("--version", help="the version to record when writing the manifest")
     parser.add_argument("--built-from", default="", help="the commit the bundle was built from")
     args = parser.parse_args()
@@ -281,6 +346,9 @@ def main() -> int:
     if platform is None:
         print(f"cannot tell which platform {root} is for: pass --platform {', '.join(sorted(PLATFORMS))}")
         return 1
+
+    if args.write_notices:
+        return write_notices(root, platform)
 
     if args.write_manifest:
         if not args.version:
@@ -296,6 +364,7 @@ def main() -> int:
             print(f"  - {failure}")
         return 1
 
+    check_notices(root)
     check_binary(root / "lib" / platform / PLATFORMS[platform]["library"], root / "include" / "SantecLibrary.h")
 
     version, stated = check_manifest(root, platform)

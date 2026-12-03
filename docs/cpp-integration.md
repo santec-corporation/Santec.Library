@@ -254,11 +254,12 @@ int main(void)
 }
 ```
 
-The internal repository keeps a compile fixture for this (`tools/header_c_check.c`
-compiled with `/TC`), because the C++ sample cannot prove the C path.
+`tests/header_c_check.c` is the compile fixture for this (compiled with `/TC`), because
+the C++ sample cannot prove the C path.
 
 ## Building the example
 
-`examples/cpp/` is a Visual Studio project. Publish the library first, then build
-`x64`/`Release`. Its project file includes the header from `include/` rather than
-keeping a copy, so it always compiles against the release it ships with.
+`examples/cpp/` is a Visual Studio project; build it as `x64`/`Release`. There is nothing
+to publish or install first: its project file takes the header from `include/` and the
+import library and DLL from `lib/win-x64/`, which every release puts in this repository,
+rather than keeping copies, so it always builds against the release it ships with.

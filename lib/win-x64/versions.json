@@ -1,12 +1,12 @@
 {
-  "version": "1.9.0.0",
+  "version": "1.9.0.1",
   "abi": 2,
   "platform": "win-x64",
   "supportedOs": "Windows 8 or later (x64)",
-  "builtFrom": "7a0ba165f95bcd6c81985c1c3be5e958e7854c2e",
-  "pythonPackage": "1.9.0.0",
+  "builtFrom": "4c39ed1be6428d5fcb3b2f67b7741dfcd47ecc6c",
+  "pythonPackage": "1.9.0.1",
   "files": {
-    "lib/win-x64/Santec.Library.dll": "5ce20b835466555a0119c527b7abe00883ca886f3060c72d0c8cfd014904d793",
+    "lib/win-x64/Santec.Library.dll": "b48acebd12c7b4c1436645c0c2a64d6f15529d4a2cc5c67fb95b037ebce44f71",
     "lib/win-x64/Santec.Library.lib": "d272b7953fcb7e40196e1cde2e0476caddf310369d9d5c9b3a723f26be8c182c",
     "include/SantecLibrary.h": "49eba57b6c540d610cb29ec1c1241ed2e644f2cd8ef18633e2c23edc7180a357",
     "include/SantecLibrary.hpp": "3f9bae528b76c75c7a0c441d1e18e880a33ba7ab5f6f0ac413af2e1812b7a262"

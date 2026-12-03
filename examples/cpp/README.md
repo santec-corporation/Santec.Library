@@ -48,7 +48,7 @@ examples/cpp/
 ├── main.cpp                   # Program entry point - orchestrates all demos
 ├── tsl_control.cpp            # TSL-570 wavelength and power control demo
 ├── pcu_control.cpp            # PCU-110 polarization state control demo
-├── opm_control.cpp            # OPM-150 single-channel and all-channel read demo
+├── opm_control.cpp            # OPM-150 single-channel, all-channel, and bulk power read demo
 ├── pdl_calculation.cpp        # IL/PDL calculation demo (static simulated data)
 └── il_pdl_sweep.cpp           # IL/PDL wavelength sweep demo (interactive, live hardware)
 ```
@@ -99,7 +99,7 @@ number is compiled in:
 | `--opm-serial <sn>` | OPM-150 serial number used by the OPM demos | `SN00000` |
 | `--opm-network-demo` | run the GIPA/SIPA/TIPA/UIPC network demo | off |
 | `--mac <mac>` / `--ip <address>` / `--mask <mask>` | values staged by the network demo | placeholder / `0.0.0.0` (DHCP) / `255.255.255.0` |
-| `--help` | print usage |, |
+| `--help` | print usage | none |
 
 When physical instruments are connected the program runs every demo in sequence.
 When **no devices are detected** it falls back to offline mode and runs only the
@@ -155,6 +155,11 @@ File: `opm_control.cpp`
 - **Single-channel read**: activates channel 1 via `SetOPMChannel()` and calls `ReadOPMPower()`.
 - **All-channel read**: calls `ReadOPMAllChannels()`, prints every channel's power reading,
   then releases the library-owned buffer with `FreeAllChannelsRead()`.
+- **Bulk power read**: calls `ReadOPMBulkPowers()` for `OPM_BULK_SAMPLES_PER_CHANNEL`
+  power samples (dBm) per channel, prints the mean, minimum, and maximum of the valid
+  samples per channel, then releases the buffer with `FreeOPMBulkPowers()`. Bulk read
+  needs a USB (FTDI) connection and an averaging level of 4; over the OP-ETH module, or
+  when the active wavelength cannot be read, every sample comes back as `NaN`.
 
 > The OPM serial number comes from the `--opm-serial` argument (`SN00000` by
 > default), so the same binary works with any instrument.
@@ -368,6 +373,8 @@ resolved at link time from `Santec.Library.dll`.
 | `ReadOPMPower(serial)` | Read power from active OPM-150 channel (dBm) |
 | `ReadOPMAllChannels(serial, &data, &len)` | Read all OPM-150 channels; caller must free with `FreeAllChannelsRead()` |
 | `FreeAllChannelsRead(data)` | Free buffer returned by `ReadOPMAllChannels()` |
+| `ReadOPMBulkPowers(serial, &data, &len, &channels)` | Read the OPM-150 bulk power samples (dBm, 50 per channel); caller must free with `FreeOPMBulkPowers()` |
+| `FreeOPMBulkPowers(data)` | Free buffer returned by `ReadOPMBulkPowers()` |
 | `DiscoverOPMDevices()` | Enumerate NICs, broadcast discovery, cache responsive NICs; returns device list |
 | `SetOPMNetworkConfig(mac, ip, mask)` | Set temporary IP/mask on cached NICs (requires discovery first) |
 | `QueryOPMTempConfig()` | Query temporary config on cached NICs (requires discovery first) |
@@ -384,6 +391,9 @@ enum class LogEventLevel     : int32_t  { Verbose, Debug, Information, Warning, 
 
 struct ConnectionConfig { const char* Type, *VendorName, *ProductName, *Address, *SerialNumber, *FirmwareVersion; int32_t ProductNumber; }
 struct PowerData        { double Power[4]; }  // [0]=LHP  [1]=LVP  [2]=LP45  [3]=LCP
+
+// Bulk power samples are channel-major, OPM_BULK_SAMPLES_PER_CHANNEL (50) per channel:
+//   data[channelIndex * OPM_BULK_SAMPLES_PER_CHANNEL + sampleIndex]
 ```
 
 ---

@@ -12,6 +12,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - Nothing yet.
 
+## [1.9.0.1] - 2026-12-03
+
+### Added
+
+- `examples/cpp/opm_control.cpp` reads the OPM-150 bulk power samples with
+  `ReadOPMBulkPowers`, prints the mean, minimum and maximum of each channel, and sets
+  the averaging the bulk read needs.
+- `Directory.Build.props`: empty, so the projects here keep their own settings when this
+  tree sits inside another repository.
+- `tests/check_changelog.py --version` asks whether a release that has not been cut yet
+  has its section.
+
+### Changed
+
+- `examples/csharp/` copies `lib/linux-x64/Santec.Library.so` next to the executable when
+  the build runs on Linux. It copied the Windows DLL on every platform.
+- `CONTRIBUTING.md` says how a pull request gets in: a maintainer applies it in the
+  internal repository, and it appears here with the next export.
+- `tests/check_python_package.py` runs its checks at the same time.
+
+### Removed
+
+- `.github/python-sync.json`, the record of a copy step that no longer exists.
+
+### Fixed
+
+- `THIRD-PARTY-NOTICES.md` is no longer written as a draft. Its list of Santec packages had
+  gone out of date and is generated from the build now, like the other lists. The licence
+  text of `IviFoundation.Visa` and the attribution for FlatBuffers are new.
+- Each release archive carries `THIRD-PARTY-NOTICES.md` at its root, because the binary
+  licence makes the notices part of its terms. The archives held only `LICENSE.txt`.
+  `tests/check_bundle.py` requires the file and fails when one of its links names a file
+  the bundle does not carry; `--write-notices` adds it to a bundle.
+- `SECURITY.md` lists the Linux library as in scope and points to the `versions.json` of
+  either platform for the hash check. It named only the Windows files.
+- `SECURITY.md` gives the address for private reports, devops@santec.com, where it had a
+  placeholder.
+- `docs/cpp-integration.md` no longer asks you to publish the library before building the
+  C++ example. A release puts the header and the library in this repository.
+
 ## [1.9.0.0] - 2026-12-02
 
 ### Added
@@ -163,7 +203,7 @@ arrived in 1.8.0.7.
 
 ## [1.8.0.4] - 2026-10-29
 
-Rebuilt against an updated `Santec.Instruments`.
+Rebuilt against an updated instrument library.
 
 ## [1.8.0.3] - 2026-10-29
 

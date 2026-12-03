@@ -4,8 +4,8 @@
 
 // ---------------------------------------------------------------------------
 // opm_control.cpp : OPM150 single-channel reads, all-channel reads,
-//                   OP-ETH session timeout, gain control, range mode,
-//                   and read validation
+//                   bulk power reads, OP-ETH session timeout, gain control,
+//                   range mode, and read validation
 // ---------------------------------------------------------------------------
 
 // The serial number comes from the command line (--opm-serial) so no specific
@@ -33,6 +33,8 @@ void runOPMDemo()
 	std::printf("  Temp config after TCP change: TCP=%u, UDP=%u, Timeout=%u s\n",
 		tcpPort, udpPort, timeout);
 
+	SaveOPMConfig(OPM_SERIAL);
+
 	// --- Range mode ---
 	std::printf("\n Range mode ...\n");
 
@@ -45,7 +47,12 @@ void runOPMDemo()
 	std::printf("  Setting gain to Gain0 ...\n");
 	SetOPMGain(OPM_SERIAL, OPMGain::Gain0);
 
-	SaveOPMConfig(OPM_SERIAL);
+	// --- Averaging ---
+	std::printf("\n Averaging ...\n");
+	SetOPMAveraging(OPM_SERIAL, 4);
+	const uint8_t averaging = GetOPMAveraging(OPM_SERIAL);
+	std::printf("  Set averaging : %u\n", averaging);
+
 	// --- Single channel read (channel 1) ---
 	constexpr uint8_t channel = 1;
 	std::printf("\n Single channel read ...\n");
@@ -75,6 +82,63 @@ void runOPMDemo()
 	else
 	{
 		std::printf("  All-channel read returned no data.\n");
+	}
+
+	// --- Bulk read (power samples; needs USB (FTDI) and averaging 4) ---
+	double* bulk = nullptr;
+	int32_t bulkLength = 0;
+	uint8_t bulkChannels = 0;
+
+	std::printf("\n Bulk read ...\n");
+	ReadOPMBulkPowers(OPM_SERIAL, &bulk, &bulkLength, &bulkChannels);
+
+	if (bulk && bulkLength > 0 && bulkChannels > 0)
+	{
+		// Values are channel-major: bulk[channel * OPM_BULK_SAMPLES_PER_CHANNEL + sample].
+		const int32_t samplesPerChannel = bulkLength / bulkChannels;
+		std::printf("  %d power samples : %u channel(s) x %d samples\n",
+			bulkLength, bulkChannels, samplesPerChannel);
+
+		const int32_t channelsToPrint =
+			bulkChannels < OPM_BULK_MAX_CHANNELS ? bulkChannels : OPM_BULK_MAX_CHANNELS;
+
+		for (int32_t ch = 0; ch < channelsToPrint; ++ch)
+		{
+			double sum = 0.0;
+			double min = 0.0;
+			double max = 0.0;
+			int32_t valid = 0;
+
+			for (int32_t sample = 0; sample < samplesPerChannel; ++sample)
+			{
+				const double dBm = bulk[ch * samplesPerChannel + sample];
+				if (std::isnan(dBm))
+					continue;
+
+				if (valid == 0)
+					min = max = dBm;
+				else if (dBm < min)
+					min = dBm;
+				else if (dBm > max)
+					max = dBm;
+
+				sum += dBm;
+				++valid;
+			}
+
+			if (valid == 0)
+				std::printf("    Channel %2d : no samples\n", ch + 1);
+			else
+				std::printf("    Channel %2d : mean %8.4f dBm, min %8.4f, max %8.4f (%d/%d samples)\n",
+					ch + 1, sum / valid, min, max, valid, samplesPerChannel);
+		}
+
+		// IMPORTANT: free the library-allocated buffer
+		FreeOPMBulkPowers(bulk);
+	}
+	else
+	{
+		std::printf("  Bulk read returned no data.\n");
 	}
 
 	// --- Read validation ---

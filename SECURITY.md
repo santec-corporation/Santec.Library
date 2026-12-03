@@ -6,8 +6,7 @@ Please report privately, either through GitHub's [Security Advisories][advisory]
 tab on this repository or by email to the address below. Do not open a public
 issue.
 
-**Contact:** *(placeholder, the security contact address must be filled in before
-this repository is published)*
+**Contact:** [devops@santec.com](mailto:devops@santec.com)
 
 Include the library version (`GetLibraryVersion()`), what you observed, and how to
 reproduce it. If the report involves an instrument, say which model and how it was
@@ -20,6 +19,7 @@ connected.
 In scope:
 
 - `lib/win-x64/Santec.Library.dll` and `Santec.Library.lib`;
+- `lib/linux-x64/Santec.Library.so`;
 - the declarations in `include/`;
 - the examples in `examples/` and `python/`.
 
@@ -47,8 +47,8 @@ a release has a security defect we:
 
 Anyone who has already copied the binary has to update to the fixed version. If
 your product embeds the library, treat a security release as you would any other
-dependency update, and verify the file hash against `lib/win-x64/versions.json`
-after updating.
+dependency update, and verify the file hash against the `versions.json` in the
+same folder, `lib/win-x64/` or `lib/linux-x64/`, after updating.
 
 ## Laser safety
 

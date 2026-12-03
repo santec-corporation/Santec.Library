@@ -1,0 +1,7 @@
+<Project>
+	<!--
+		MSBuild stops looking for Directory.Build.props at the first one it finds. This empty
+		file keeps the settings of a repository that contains this one out of the projects
+		here: without it, a framework declared above would replace theirs.
+	-->
+</Project>

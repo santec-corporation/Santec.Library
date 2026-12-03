@@ -16,9 +16,9 @@ build-only pipeline cannot see:
     which is what ``--expect-version <tag>`` checks.
 
 Usage
-    python tools/smoke_test.py --dll aot/Santec.Library.dll
-    python tools/smoke_test.py --dll aot/Santec.Library.so
-    python tools/smoke_test.py --dll aot/Santec.Library.dll --expect-version v1.8.0
+    python tests/smoke_test.py --dll aot/Santec.Library.dll
+    python tests/smoke_test.py --dll aot/Santec.Library.so
+    python tests/smoke_test.py --dll aot/Santec.Library.dll --expect-version v1.8.0
 """
 
 from __future__ import annotations

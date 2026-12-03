@@ -15,8 +15,9 @@ instrument you actually have on the command line.
 There is no managed package to install. `Native.cs` declares the entry points this
 example calls with `LibraryImport`, and `ConnectionConfig` with
 `StructLayout(LayoutKind.Sequential)`; the project copies
-`..\..\lib\win-x64\Santec.Library.dll` next to the executable. The entry points not
-used here are in [`docs/dotnet-integration.md`](../../docs/dotnet-integration.md)
+`..\..\lib\win-x64\Santec.Library.dll` next to the executable, or
+`../../lib/linux-x64/Santec.Library.so` when the build runs on Linux. The entry points
+not used here are in [`docs/dotnet-integration.md`](../../docs/dotnet-integration.md)
 and the [ABI reference](../../docs/abi-reference.md).
 
 `LibraryImport` (rather than `DllImport`) generates the marshalling stubs at

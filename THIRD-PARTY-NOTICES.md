@@ -1,127 +1,59 @@
-# Third-party notices, draft for the public repository
+# Third-party notices
 
-Status: **draft for review** (legal + the package owners). Not yet published.
-Target file in `Santec.Library`: `THIRD-PARTY-NOTICES.md`.
+`Santec.Library` contains software written by others. This file names the packages the
+library is built from and the licence of each. It reproduces their licence texts, and the
+notices of the .NET runtime inside the library.
 
-Generated from the resolved dependency graph of the shipped library, so the list
-matches the binary rather than an intention. Regenerate at every release:
+The binary licence, [`LICENSE.txt`](lib/win-x64/LICENSE.txt) beside each library, makes this
+file part of its terms. If you distribute the library inside your application, include both
+files.
 
-```bash
-python tools/third_party_notices.py --audit --markdown
-```
+The lists are generated from the build, and a release stops when they do not match the
+packages it resolves. They describe the Windows x64 library. The Linux x64 library is built
+from the same package references, with the Linux build of the .NET runtime and compiler and
+without what the lists mark as Windows only.
 
-The audit run behind this draft resolved 45 packages: 28 third-party (all MIT or
-Apache-2.0), 17 Santec packages, and 2 linked runtime packs.
+## Instrument drivers
 
----
-
-## 1. Santec packages, covered by the Santec licence, not by this file
-
-The 17 `Santec.*` packages that make up the library are Santec's own work. They
-are covered by the binary licence (the EULA that ships in `lib/win-x64`), not by
-the third-party notices.
-
-| Package | Version |
-|---|---|
-| `Santec.FlatBuffers.Shared` | 1.4.5.4 |
-| `Santec.FTDI` | 1.0.1 |
-| `Santec.Instruments` | 1.2.3.9 |
-| `Santec.Instruments.Abstractions` | 1.13.0.2 |
-| `Santec.Instruments.Abstractions.ThirdParty` | 1.2.1 |
-| `Santec.Instruments.Enums` | 1.1.5.1 |
-| `Santec.Instruments.ThirdParty` | 1.2.1 |
-| `Santec.Instruments.TSLs.DangerousExtensions` | 1.0.4 |
-| `Santec.IVI.VISA` | 1.0.1 |
-| `Santec.Keysight.VISA` | 0.0.2 |
-| `Santec.NI.4882` | 1.0.1 |
-| `Santec.NI.DAQmx` | 1.0.1 |
-| `Santec.NI.VISA` | 1.0.1 |
-| `Santec.Quantities` | 1.2.9.1 |
-| `Santec.Shared` | 1.3.0 |
-| `Santec.SharedMemory` | 0.1.0-alpha.1 |
-| `Santec.STSProcess` | 0.2.0-alpha.19 |
-
-> **Action for the package owners:** none of these packages declares a
-> `<license>` in its `.nuspec`. The audit therefore reports them as unlicensed,
-> which is a gap in the package metadata rather than in the product. Adding a
-> licence expression to each package would make this report clean and is worth
-> doing before the repository is public.
-
-## 2. Vendor instrument drivers, required, not redistributed
-
-Several first-party packages bind to third-party instrument drivers:
-`Santec.NI.VISA` and `Santec.NI.DAQmx` (National Instruments VISA / DAQmx),
-`Santec.Keysight.VISA` (Keysight VISA), `Santec.IVI.VISA` (IVI Foundation) and
-`Santec.FTDI` (FTDI D2XX).
-
-The library **calls into the driver installed on the customer's machine**; it does
-not ship NI, Keysight, IVI or FTDI binaries. Legal should confirm that wording,
-and the README should state the runtime prerequisites explicitly, because a
-customer without NI-VISA or DAQmx installed sees device discovery return zero
-rather than an error.
-
-## 3. Third-party packages
-
-All of these are permissive licences with attribution requirements; none is
-copyleft. MIT and Apache-2.0 both require the notice text to travel with the
-binary, which is what this file is for. Apache-2.0 additionally requires the
-licence text and a statement of changes where applicable.
-
-The table is **generated**: §6.1 lists every third-party package the build
-resolved, the version, whether it is direct or transitive, the licence its
-`.nuspec` declares and how it declares it. §6.4 embeds the licence texts, starting
-with the ones that travel inside a package and then the two standard texts (MIT and
-Apache-2.0) that cover the packages declaring an expression without shipping text.
-
-Only one package ships its licence text inside the package
-(`CommunityToolkit.HighPerformance`, whose `LICENSE.md` carries the .NET
-Foundation copyright line). For the rest, the licence expression is the whole
-declaration the package makes, so there is no per-package copyright line to
-reproduce here. Legal may prefer to name the copyright holders explicitly for the
-MIT-licensed packages; that information is not in the packages.
-
-## 4. Linked runtime
-
-| Component | Version | Licence | Notes |
-|---|---|---|---|
-| .NET runtime, NativeAOT (`microsoft.netcore.app.runtime.nativeaot.win-x64`) | 10.0.15 | MIT | statically linked into the DLL |
-| `YY-Thunks` (`yy-thunks`) | 1.2.3 | MIT | Windows API shims, linked as well as referenced |
-| `Microsoft.DotNet.ILCompiler` | 10.0.15 | MIT | the AOT compiler, linked into the toolchain output |
-
-The NativeAOT runtime pack ships its own notices and licence text. Both are in the
-generated section at the end of this file, because those components are linked
-into the DLL, not merely referenced. §6.2 lists them with the version the build
-resolved.
-
-## 5. What still has to happen before publication
-
-1. Legal review of this file and of the binary EULA (`docs/licence/binary-eula-draft.md`).
-2. ✅ The NativeAOT runtime pack's notices are appended below by
-   `tools/third_party_notices.py`, which reads the packages the build resolved and
-   records their sha256 values; the release job runs it with `--check`. The
-   runtime's own MIT licence text is included with them.
-3. ✅ The full MIT and Apache-2.0 licence texts are embedded in §6.4, together with
-   the only package-shipped licence file. Legal may still prefer a link instead of
-   the full text; the texts are there so a reviewer has them either way.
-4. Confirm the wording in §2 about vendor drivers not being redistributed.
-5. ✅ Regeneration is in the release pipeline, so a dependency bump that changes
-   the notices fails the release instead of shipping a stale file.
-6. ⏳ Legal: name the copyright holders for the MIT-licensed packages. The packages
-   declare the licence by expression and ship no copyright line, so that
-   information is not available from the build.
+The library calls instrument drivers that you install yourself, such as NI-VISA, Keysight
+VISA, NI-DAQmx and FTDI D2XX. They are separate products under their own licences, and this
+repository does not contain them. The [README](README.md#prerequisites) says which
+connection needs which driver.
 
 <!-- BEGIN GENERATED RUNTIME NOTICES -->
 
-## 6. Generated: the shipped packages and their licences
+## Santec packages
 
-Generated by `tools/third_party_notices.py` from the packages the build resolved,
-and checked in the release job. Do not edit it by hand: edit the tool, bump the
-dependency, or change which licence applies.
+These 16 packages are Santec's. The binary licence covers them, and they are listed
+here so that the list of packages is complete.
 
-### 6.1 Third-party packages
+| Package | Version |
+|---|---|
+| `Santec.FlatBuffers.Shared` | 1.5.0.4 |
+| `Santec.FTDI` | 1.2.0.3 |
+| `Santec.Instruments` | 1.3.1.9 |
+| `Santec.Instruments.Abstractions` | 1.16.1 |
+| `Santec.Instruments.Abstractions.ThirdParty` | 1.3.0.3 |
+| `Santec.Instruments.Enums` | 1.2.2 |
+| `Santec.Instruments.ThirdParty` | 1.3.0.3 |
+| `Santec.Instruments.TSLs.DangerousExtensions` | 1.1.0.2 |
+| `Santec.NI.4882` | 1.1.0.1 |
+| `Santec.NI.DAQmx` | 1.1.0.4 |
+| `Santec.NI.VISA` | 2.1.0.1 |
+| `Santec.Quantities` | 1.4.0.2 |
+| `Santec.Shared` | 1.5.0.2 |
+| `Santec.SharedMemory` | 0.1.0.4 |
+| `Santec.STSProcess` | 0.3.0-alpha.9 |
+| `Santec.VISA` | 0.4.1 |
 
-Every shipped package that is not Santec's own, with the licence its `.nuspec`
-declares. `Licence text` names the file embedded below, if that package ships one.
+`Santec.FlatBuffers.Shared` contains a modified copy of the FlatBuffers runtime for C#, Copyright 2014 and 2017 Google Inc., under the Apache License 2.0.
+
+## Third-party packages
+
+`Licence` is what the package declares, and `own licence` stands for the publisher's own terms.
+`Kind` is direct for a package the library references itself, and transitive for one that
+another package brings in. `Licence text` names the file in the package that holds the text,
+which is reproduced under [Licence texts and notices](#licence-texts-and-notices).
 
 | Package | Version | Kind | Licence | Declared by | Licence text |
 |---|---|---|---|---|---|
@@ -129,8 +61,8 @@ declares. `Licence text` names the file embedded below, if that package ships on
 | `DotNext` | 6.12.2 | transitive | MIT | license expression | none |
 | `DotNext.IO` | 6.12.2 | transitive | MIT | license expression | none |
 | `DotNext.Unsafe` | 6.12.2 | transitive | MIT | license expression | none |
-| `IviFoundation.Visa` | 8.0.2 | transitive | see license\license.txt | license file in the package | none |
-| `KeysightTechnologies.Visa` | 18.6.6 | transitive | see license.txt | license file in the package | `LICENSE.TXT` |
+| `IviFoundation.Visa` | 8.0.2 | transitive | own licence | license file in the package | `license/license.txt` |
+| `KeysightTechnologies.Visa` | 18.6.6 | transitive | own licence | license file in the package | `license.txt` |
 | `MathNet.Numerics` | 6.0.0-beta2 | transitive | MIT | license expression | none |
 | `Microsoft.DotNet.ILCompiler` | 10.0.15 | direct | MIT | license expression | none |
 | `Microsoft.Extensions.DependencyInjection` | 10.0.0 | transitive | MIT | license expression | none |
@@ -156,38 +88,68 @@ declares. `Licence text` names the file embedded below, if that package ships on
 | `System.Numerics.Tensors` | 11.0.0 | transitive | MIT | license expression | none |
 | `YY-Thunks` | 1.2.3 | direct | MIT | license expression | none |
 
-30 package(s); 28 ship no licence file, so their licence expression above is the whole declaration. The expressions in use are MIT and
-Apache-2.0; both texts are included below.
+Of these 30 packages, 3 ship their licence text.
+The other 27 declare Apache-2.0 or MIT and ship none,
+so the standard text of that licence is reproduced for them.
 
-### 6.2 Linked runtime
+## Linked runtime
 
-Component | Version | Licence | Notices included
-|---|---|---|---|
-| `Microsoft.DotNet.ILCompiler` | 10.0.15 | MIT | `THIRD-PARTY-NOTICES.TXT` |
-| `YY-Thunks` | 1.2.3 | MIT | none |
-| `microsoft.netcore.app.runtime.nativeaot.win-x64` | 10.0.15 | MIT | `LICENSE.TXT`, `THIRD-PARTY-NOTICES.TXT` |
+The library is compiled to native code and contains the .NET runtime, so the notices of that
+runtime are reproduced here too.
 
-### 6.3 Recorded hashes
+| Component | Version | Licence | What it is | Notices included |
+|---|---|---|---|---|
+| `microsoft.netcore.app.runtime.nativeaot.win-x64` | 10.0.15 | MIT | the .NET runtime, inside the library | `LICENSE.TXT`, `THIRD-PARTY-NOTICES.TXT` |
+| `Microsoft.DotNet.ILCompiler` | 10.0.15 | MIT | the compiler that builds the native library | `THIRD-PARTY-NOTICES.TXT` |
+| `YY-Thunks` | 1.2.3 | MIT | stand-ins for functions that older Windows versions lack; Windows only | none |
 
-Each file below was read from the package named, and its sha256 is recorded so a
-dependency bump that changes the text fails the release job instead of shipping
-stale notices.
+## Files the texts come from
+
+Each text was read from the file named here, and the sha256 identifies that exact file.
 
 | Package | File | sha256 |
 |---|---|---|
-| `Microsoft.DotNet.ILCompiler` 10.0.15 | `THIRD-PARTY-NOTICES.TXT` | `6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21` |
 | `microsoft.netcore.app.runtime.nativeaot.win-x64` 10.0.15 | `LICENSE.TXT` | `d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b` |
 | `microsoft.netcore.app.runtime.nativeaot.win-x64` 10.0.15 | `THIRD-PARTY-NOTICES.TXT` | `6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21` |
+| `Microsoft.DotNet.ILCompiler` 10.0.15 | `THIRD-PARTY-NOTICES.TXT` | `6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21` |
 | `CommunityToolkit.HighPerformance` 8.4.2 | `LICENSE.md` | `651997ef19dbb9ecb8dd660dbc86444a65af21f18cfe08daa69bf201cd5cfdfc` |
-| `KeysightTechnologies.Visa` 18.6.6 | `LICENSE.TXT` | `cfcd053c7ec4682e35d79d7769d561445ce85cd3e28a8227ee2583b9318237ae` |
+| `IviFoundation.Visa` 8.0.2 | `license/license.txt` | `c36b630fa188c6edc212c564196619a23cdf6fcfd63c590eb4aa1512155abe50` |
+| `KeysightTechnologies.Visa` 18.6.6 | `license.txt` | `cfcd053c7ec4682e35d79d7769d561445ce85cd3e28a8227ee2583b9318237ae` |
 
-### 6.4 Texts
+## Licence texts and notices
 
-The licence texts the packages above rely on: first the files that ship inside a
-package, then the two standard texts that cover the packages declaring an
-expression without shipping the text.
+The files that ship inside a package come first. The standard texts after them are for the
+packages that declare a licence without shipping its text.
 
-#### THIRD-PARTY-NOTICES.TXT
+### microsoft.netcore.app.runtime.nativeaot.win-x64 10.0.15, LICENSE.TXT
+
+```text
+The MIT License (MIT)
+
+Copyright (c) .NET Foundation and Contributors
+
+All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### microsoft.netcore.app.runtime.nativeaot.win-x64 10.0.15, THIRD-PARTY-NOTICES.TXT
 
 ```text
 .NET Runtime uses third-party libraries or other resources that may be
@@ -1609,35 +1571,7 @@ NIST-developed software is expressly provided "AS IS." NIST MAKES NO WARRANTY OF
 You are solely responsible for determining the appropriateness of using and distributing the software and you assume all risks associated with its use, including but not limited to the risks and costs of program errors, compliance with applicable laws, damage to or loss of data, programs or equipment, and the unavailability or interruption of operation. This software is not intended to be used in any situation where a failure could cause risk of injury or damage to property. The software developed by NIST employees is not subject to copyright protection within the United States.
 ```
 
-#### LICENSE.TXT
-
-```text
-The MIT License (MIT)
-
-Copyright (c) .NET Foundation and Contributors
-
-All rights reserved.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-#### CommunityToolkit.HighPerformance 8.4.2, LICENSE.md
+### CommunityToolkit.HighPerformance 8.4.2, LICENSE.md
 
 ```text
 # .NET Community Toolkit
@@ -1655,7 +1589,37 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED *AS IS*, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-#### KeysightTechnologies.Visa 18.6.6, LICENSE.TXT
+### IviFoundation.Visa 8.0.2, license/license.txt
+
+```text
+LICENSE AGREEMENT
+
+Readers of this document are requested to submit to Interchangeable Virtual Instruments, Inc. ("Licensor"), with their comments, notification of any relevant patent rights or other intellectual property rights of which they may be aware which might be infringed by any use of this intellectual property, software, or specification (the "Intellectual Property"), as appropriate, and to provide supporting documentation.
+
+Copyright (C) 2002, Interchangeable Virtual Instruments Foundation, Inc.  All Rights Reserved.  IVI Foundation is the exclusive licensee of the "IVI" trademark and the Interchangeable Virtual Instruments Foundation, Inc. logo.
+
+Attention is drawn to the possibility that some of the elements of this Intellectual Property may be the subject of patent or other intellectual property right (collectively, "IPR") of third parties. LICENSOR shall not be responsible now or in the future for identifying any or all such IPR.
+
+Permission is hereby granted, free of charge and subject to the terms set forth below, to any person obtaining a copy of this Intellectual Property and any associated documentation, to deal in the Intellectual Property without restriction (except as set forth below), including without limitation the rights to implement, use, copy, modify, merge, publish, distribute, and/or sublicense copies of the Intellectual Property, and to permit persons to whom the Intellectual Property is furnished to do so, provided that the above copyright notice(s) appear in all copies of the Intellectual Property and that each person to whom the Intellectual Property is furnished agrees to the terms of this Agreement.  If you are not a member of LICENSOR, your license hereunder is limited to the use of the object code of the Intellectual Property and header files necessary to use the object code. If you are a member of LICENSOR, your license extends to the source code of the Intellectual Property.
+
+If you modify the Intellectual Property, all copies of the modified Intellectual Property must include, in addition to the above copyright notice, a notice that the Intellectual Property includes modifications that have not been approved or adopted by LICENSOR.
+
+You may not charge for any sublicense of the Intellectual Property; provided however, that the Intellectual Property may be sublicensed together with another product so long as there is no separate charge for the Intellectual Property.
+
+THE INTELLECTUAL PROPERTY IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT OF THIRD PARTY RIGHTS.  THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE DO NOT WARRANT THAT THE FUNCTIONS CONTAINED IN THE INTELLECTUAL PROPERTY WILL MEET YOUR REQUIREMENTS OR THAT THE OPERATION OF THE INTELLECTUAL PROPERTY WILL BE UNINTERRUPTED OR ERROR FREE.  ANY USE OF THE INTELLECTUAL PROPERTY SHALL BE MADE ENTIRELY AT THE USER'S OWN RISK.  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR ANY CONTRIBUTOR OF IPR TO THE INTELLECTUAL PROPERTY BE LIABLE FOR ANY CLAIM, OR ANY DIRECT, SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM ANY ALLEGED INFRINGEMENT OR ANY LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR UNDER ANY OTHER LEGAL THEORY, ARISING OUT OF OR IN CONNECTION WITH THE IMPLEMENTATION, USE, COMMERCIALIZATION OR PERFORMANCE OF THIS INTELLECTUAL PROPERTY.
+
+This license is effective until terminated. You may terminate it at any time by destroying the Intellectual Property together with all copies in any form. It will also terminate if you fail to comply with any term or condition of this Agreement.  Except as provided in the following sentence, no such termination of this license shall require the termination of any third-party end-user sublicense to the Intellectual Property which is in force as of the date of notice of such termination.  In addition, should the Intellectual Property, or the operation of the Intellectual Property, infringe, or in LICENSOR's sole opinion be likely to infringe, any patent, copyright, trademark or other right of a third party, you agree that LICENSOR, in its sole discretion, may terminate this license without any compensation or liability to you, your licensees or any other party.  You agree upon termination of any kind to destroy or cause to be destroyed the Intellectual Property together with all copies in any form, whether held by you or by any third party.
+
+Except as contained in this notice, the name of a copyright holder shall not be used in advertising or otherwise to promote the sale, use or other dealings in this Intellectual Property without prior written authorization of the copyright holder.  LICENSOR is and shall at all times be the sole entity that may authorize you or any third party to use certification marks, trademarks or other special designations to indicate compliance with any LICENSOR standards or specifications.
+
+This Agreement is governed by the laws of the State of Delaware.  The application to this Agreement of the United Nations Convention on Contracts for the International Sale of Goods is hereby expressly excluded. In the event any provision of this Agreement shall be deemed unenforceable, void or invalid, such provision shall be modified so as to make it valid and enforceable, and as so modified the entire Agreement shall remain in full force and effect.  No decision, action or inaction by LICENSOR shall be construed to be a waiver of any rights or remedies available to it.
+
+The Intellectual Property is a "commercial item," as that term is defined in 48 C.F.R. 12.101 (Oct. 1995), consisting of "commercial computer software" and "commercial computer software documentation," as such terms are used in 48 C.F.R. 12.212 (Sept. 1995).  Consistent with 48 C.F.R. 12.212 and 48 C.F.R. 227.7202-1 through 227.7202-4 (June 1995), all U.S. Government End Users acquire the Intellectual Property with only those rights set forth herein.  
+
+None of the Intellectual Property or underlying information or technology may be downloaded or otherwise exported or reexported in violation of U.S. export laws and regulations.  In addition, you are responsible for complying with any local laws in your jurisdiction which may impact your right to import, export or use the Intellectual Property, and you represent that you have complied with any regulations or registration procedures required by applicable law to make this license enforceable.
+```
+
+### KeysightTechnologies.Visa 18.6.6, license.txt
 
 ```text
 KEYSIGHT SOFTWARE END-USER LICENSE AGREEMENT 
@@ -1702,7 +1666,7 @@ Published in USA, May 1, 2025
 5991-3402 (supersedes 5991-3402 - 01Jul2021) www.keysight.com
 ```
 
-#### MIT License (SPDX, https://spdx.org/licenses/MIT.txt)
+### MIT License (SPDX, https://spdx.org/licenses/MIT.txt)
 
 ```text
 MIT License
@@ -1716,7 +1680,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-#### Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0.txt)
+### Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0.txt)
 
 ```text
 Apache License

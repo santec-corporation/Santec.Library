@@ -20,7 +20,7 @@ published in this environment. This checks the parts that can be checked:
 What it cannot check: parsing a real scan payload, which needs a measurement.
 
 Usage
-    python tools/check_python_package.py
+    python tests/check_python_package.py
 """
 
 from __future__ import annotations
@@ -31,6 +31,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from importlib import import_module
 from pathlib import Path
 
 from common import FAILURES, report
@@ -54,6 +56,10 @@ int SantecLibraryStub(void) { return 0; }
 
 #: A path that names no file: the package must not load anything when it is imported.
 MISSING_LIBRARY = os.path.join("definitely", "not", "here", "Santec.Library")
+
+#: What a check below returns: the arguments of report().
+Outcome = tuple[str, bool, str]
+
 
 def run_isolated(code: str, env: dict | None = None, cwd: str | None = None) -> subprocess.CompletedProcess:
     environment = dict(os.environ)
@@ -125,26 +131,20 @@ def build_stub_library(directory: Path) -> Path | None:
     return target if built.returncode == 0 and target.is_file() else None
 
 
-def main() -> int:
-    if not (PACKAGE_DIR / "santec_library" / "__init__.py").is_file():
-        print(f"not found: {PACKAGE_DIR / 'santec_library'}")
-        return 2
-
-    if str(PACKAGE_DIR) not in sys.path:
-        sys.path.insert(0, str(PACKAGE_DIR))
-
-    # 1. Importing must not touch the native library: do it in a process whose only
-    #    candidate is a path that does not exist.
+def check_import() -> Outcome:
+    """Importing must not touch the native library: the only candidate here does not exist."""
     result = run_isolated(
         "import santec_library, sys;"
         "print('imported', santec_library.PACKAGE_VERSION);"
         "print('exports:', sorted(n for n in dir(santec_library) if not n.startswith('_'))[:6])",
         env={"SANTEC_LIBRARY_DLL": MISSING_LIBRARY},
     )
-    report("importing the package does not load the native library", result.returncode == 0,
-           (result.stdout + result.stderr).strip().splitlines()[0] if result.stdout or result.stderr else "")
+    return ("importing the package does not load the native library", result.returncode == 0,
+            (result.stdout + result.stderr).strip().splitlines()[0] if result.stdout or result.stderr else "")
 
-    # 2. Every FlatBuffers accessor results.py names must exist in the bindings.
+
+def check_accessors() -> Outcome:
+    """Every FlatBuffers accessor results.py names must exist in the bindings."""
     results_source = (PACKAGE_DIR / "santec_library" / "results.py").read_text(encoding="utf-8")
     # The vector helper takes the three accessor names as string literals, and the
     # rest of the object graph is reached through these calls.
@@ -155,8 +155,6 @@ def main() -> int:
         "Data", "Wavelength", "InsertionLoss", "RescaledDataLength", "RescaledData",
         "Key", "PowerLog", "PowerMonitorLog",
     }
-
-    from importlib import import_module
 
     classes = []
     for module_name, class_names in (
@@ -179,10 +177,12 @@ def main() -> int:
 
     known = {name for cls in classes for name in dir(cls)}
     unknown = sorted(name for name in accessors if name not in known)
-    report(f"all {len(accessors)} FlatBuffers accessors named in results.py exist",
-           not unknown, f"unknown: {unknown}" if unknown else "")
+    return (f"all {len(accessors)} FlatBuffers accessors named in results.py exist",
+            not unknown, f"unknown: {unknown}" if unknown else "")
 
-    # 3. The vector helper, with and without numpy, and the keyless sweep path.
+
+def check_vector_helper() -> Outcome:
+    """The vector helper, with and without numpy, and the keyless sweep path."""
     check = run_isolated(
         """
 import santec_library.results as results
@@ -207,18 +207,19 @@ assert results._channel_name(None) == ""
 print("helper checks passed")
 """
     )
-    report("the vector helper works with and without numpy", "helper checks passed" in check.stdout,
-           (check.stdout + check.stderr).strip().splitlines()[-1] if check.stdout or check.stderr else "")
+    return ("the vector helper works with and without numpy", "helper checks passed" in check.stdout,
+            (check.stdout + check.stderr).strip().splitlines()[-1] if check.stdout or check.stderr else "")
 
-    # 4. Every script in the tree imports without a DLL, and none of them reaches
-    #    for the wrapper module that was folded into the package.
+
+def check_scripts() -> Outcome:
+    """Every script in the tree imports without a DLL, each in an interpreter of its own."""
     scripts = sorted(
         path
         for path in PACKAGE_DIR.rglob("*.py")
         if not {"Santec", "santec_library", "__pycache__"} & set(path.relative_to(PACKAGE_DIR).parts)
     )
-    broken = []
-    for path in scripts:
+
+    def problem(path: Path) -> str:
         imported = run_isolated(
             "import importlib.util\n"
             f"spec = importlib.util.spec_from_file_location('checked_script', r'{path}')\n"
@@ -227,41 +228,77 @@ print("helper checks passed")
             "print('imported')\n",
             env={"SANTEC_LIBRARY_DLL": MISSING_LIBRARY},
         )
-        if "imported" not in imported.stdout:
-            last = (imported.stderr or imported.stdout).strip().splitlines()
-            broken.append(f"{path.name}: {last[-1] if last else 'no output'}")
-    report(f"all {len(scripts)} scripts import without a native library", not broken, "; ".join(broken))
+        if "imported" in imported.stdout:
+            return ""
+        last = (imported.stderr or imported.stdout).strip().splitlines()
+        return f"{path.name}: {last[-1] if last else 'no output'}"
 
+    with ThreadPoolExecutor() as pool:
+        broken = [found for found in pool.map(problem, scripts) if found]
+    return f"all {len(scripts)} scripts import without a native library", not broken, "; ".join(broken)
+
+
+def check_no_wrapper() -> Outcome:
+    """Nothing reaches for the wrapper module that was folded into the package."""
     stale = sorted(
         path.name
         for path in PACKAGE_DIR.rglob("*.py")
         if "santec_wrapper" in path.read_text(encoding="utf-8", errors="replace")
     )
-    report("no module references the removed santec_wrapper", not stale, ", ".join(stale))
+    return "no module references the removed santec_wrapper", not stale, ", ".join(stale)
 
-    # 5. resolve_dll follows the documented order.
+
+def check_missing_library() -> Outcome:
+    """resolve_dll follows the documented order, and ends in the package's own exception."""
     with tempfile.TemporaryDirectory() as empty_dir:
         missing = run_isolated("import santec_library; santec_library.Library()", cwd=empty_dir)
-        report("a missing library raises LibraryNotFound, not OSError",
-               "LibraryNotFound" in missing.stderr and missing.returncode != 0,
-               missing.stderr.strip().splitlines()[-1] if missing.stderr else "")
+    return ("a missing library raises LibraryNotFound, not OSError",
+            "LibraryNotFound" in missing.stderr and missing.returncode != 0,
+            missing.stderr.strip().splitlines()[-1] if missing.stderr else "")
 
+
+def check_older_library() -> Outcome | None:
+    """The package refuses an incomplete library and lists the missing entry points.
+
+    None when no C toolchain can build one.
+    """
     with tempfile.TemporaryDirectory() as fixture_dir:
         stub = build_stub_library(Path(fixture_dir))
         if stub is None:
-            print("  [--] skipping the older-library check: no C toolchain available")
-        else:
-            stale = run_isolated(
-                "import santec_library\n"
-                "try:\n"
-                "    santec_library.Library()\n"
-                "except santec_library.AbiMismatch as error:\n"
-                "    print('AbiMismatch:', error)\n",
-                env={"SANTEC_LIBRARY_DLL": str(stub)},
-            )
-            report("an older library fails with the missing entry points listed",
-                   "AbiMismatch" in stale.stdout,
-                   stale.stdout.strip() or (stale.stderr.strip().splitlines() or [""])[-1])
+            return None
+        stale = run_isolated(
+            "import santec_library\n"
+            "try:\n"
+            "    santec_library.Library()\n"
+            "except santec_library.AbiMismatch as error:\n"
+            "    print('AbiMismatch:', error)\n",
+            env={"SANTEC_LIBRARY_DLL": str(stub)},
+        )
+    return ("an older library fails with the missing entry points listed",
+            "AbiMismatch" in stale.stdout,
+            stale.stdout.strip() or (stale.stderr.strip().splitlines() or [""])[-1])
+
+
+CHECKS = (check_import, check_accessors, check_vector_helper, check_scripts, check_no_wrapper,
+          check_missing_library, check_older_library)
+
+
+def main() -> int:
+    if not (PACKAGE_DIR / "santec_library" / "__init__.py").is_file():
+        print(f"not found: {PACKAGE_DIR / 'santec_library'}")
+        return 2
+
+    if str(PACKAGE_DIR) not in sys.path:
+        sys.path.insert(0, str(PACKAGE_DIR))
+
+    # Most of the time here is interpreters starting, so the checks run side by side. They
+    # are reported in their own order.
+    with ThreadPoolExecutor() as pool:
+        for outcome in pool.map(lambda check: check(), CHECKS):
+            if outcome is None:
+                print("  [--] skipping the older-library check: no C toolchain available")
+            else:
+                report(*outcome)
 
     print()
     if FAILURES:

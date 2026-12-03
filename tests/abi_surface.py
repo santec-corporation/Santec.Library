@@ -6,7 +6,7 @@ Both readers are shared because the same questions are asked in two places:
   * ``tools/check_abi.py`` (internal) compares the header, the managed sources
     and a freshly published DLL: three sources, one of which only exists in a
     repository that can build.
-  * ``tools/check_bundle.py`` compares the header and the DLL of a shipped
+  * ``tests/check_bundle.py`` compares the header and the DLL of a shipped
     bundle, with no sources and no compiler involved. That is all the public
     repository has.
 

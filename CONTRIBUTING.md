@@ -20,6 +20,13 @@ If you need a change to the header or the binary, please open an issue instead:
 those changes are made in the internal repository and arrive here with the next
 release.
 
+## How a pull request gets in
+
+Every file in this repository is exported from the internal one, so a pull request is
+reviewed here but not merged here. A maintainer applies it in the internal repository,
+with you as the author of the commit, and closes the pull request. Your change appears
+here with the next export, which is a single commit for everything that changed.
+
 ## Reporting a bug
 
 Include:

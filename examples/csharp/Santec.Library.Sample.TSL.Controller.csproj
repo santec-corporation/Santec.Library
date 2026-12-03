@@ -12,13 +12,19 @@
 
 	<!--
 		There is no managed package to reference: the example declares the entry
-		points it calls (Native.cs) and loads the committed native library. The DLL
-		is copied next to the executable, which is where the runtime looks for it.
+		points it calls (Native.cs) and loads the committed native library. The
+		library for the platform the build runs on is copied next to the executable,
+		which is where the runtime looks for it.
 	-->
 	<ItemGroup>
 		<None Include="..\..\lib\win-x64\Santec.Library.dll"
 		      Link="Santec.Library.dll"
-		      CopyToOutputDirectory="PreserveNewest" />
+		      CopyToOutputDirectory="PreserveNewest"
+		      Condition="'$(OS)' == 'Windows_NT'" />
+		<None Include="..\..\lib\linux-x64\Santec.Library.so"
+		      Link="Santec.Library.so"
+		      CopyToOutputDirectory="PreserveNewest"
+		      Condition="'$(OS)' != 'Windows_NT'" />
 	</ItemGroup>
 
 </Project>

@@ -1,12 +1,12 @@
 {
-  "version": "1.9.0.0",
+  "version": "1.9.0.1",
   "abi": 2,
   "platform": "linux-x64",
   "supportedOs": "Linux x64, glibc 2.35 or later",
-  "builtFrom": "7a0ba165f95bcd6c81985c1c3be5e958e7854c2e",
-  "pythonPackage": "1.9.0.0",
+  "builtFrom": "4c39ed1be6428d5fcb3b2f67b7741dfcd47ecc6c",
+  "pythonPackage": "1.9.0.1",
   "files": {
-    "lib/linux-x64/Santec.Library.so": "cfb881dd0cb4a9f9174e91862af8cefa1d4b185f94dc535b1fdbec5715882414",
+    "lib/linux-x64/Santec.Library.so": "26511764f431596727372e07439199c8539d7637b97e31f32862490268cb6d6e",
     "include/SantecLibrary.h": "49eba57b6c540d610cb29ec1c1241ed2e644f2cd8ef18633e2c23edc7180a357",
     "include/SantecLibrary.hpp": "3f9bae528b76c75c7a0c441d1e18e880a33ba7ab5f6f0ac413af2e1812b7a262"
   }

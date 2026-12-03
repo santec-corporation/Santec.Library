@@ -4,9 +4,11 @@
 ``lib/<platform>/versions.json`` names the release a bundle carries, and
 ``CHANGELOG.md`` is the record a reader consults for it. Nothing in the release job
 edits the changelog, so a tag can ship while its section still says Unreleased; that
-happened to 1.8.0.7 and to 1.8.0.10. This check closes that gap:
+happened to 1.8.0.7 and to 1.8.0.10. This check closes that gap. ``--version`` names a
+release that is about to be cut, so the release job can ask before it builds anything:
 
-  * every version a bundle names has a ``## [<version>] - <date>`` section;
+  * every version a bundle names, or the one ``--version`` names, has a
+    ``## [<version>] - <date>`` section;
   * each release heading carries an ISO date and appears once;
   * release headings run newest first, with Unreleased above them;
   * no section is empty.
@@ -14,6 +16,7 @@ happened to 1.8.0.7 and to 1.8.0.10. This check closes that gap:
 Usage
     python tests/check_changelog.py
     python tests/check_changelog.py --root <checkout>
+    python tests/check_changelog.py --version v1.9.0.1
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ import re
 import sys
 from pathlib import Path
 
-from common import FAILURES, base_version, report, version_tuple
+from common import FAILURES, TAG_PREFIX, base_version, report, version_tuple
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -133,6 +136,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", type=Path, default=REPO,
                         help="the checkout to check (default: this repository)")
+    parser.add_argument("--version",
+                        help="a release about to be cut; its section is required instead of the "
+                             "ones lib/ names")
     args = parser.parse_args()
 
     root = args.root.resolve()
@@ -147,7 +153,9 @@ def main() -> int:
     report("the changelog has level-two sections", bool(entries),
            "no '## [...]' heading" if not entries else f"{len(entries)} sections")
 
-    check_versions(entries, bundle_versions(root))
+    versions = ([("about to be released", TAG_PREFIX.sub("", args.version))] if args.version
+                else bundle_versions(root))
+    check_versions(entries, versions)
     check_headings(entries)
     check_bodies(entries)
 
